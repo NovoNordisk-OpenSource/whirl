@@ -3,7 +3,7 @@
 ### verbosity_level
 
 Verbosity level for functions in whirl. See
-[zephyr::verbosity_level](https://novonordisk-opensource.github.io/zephyr/reference/verbosity_level.html)
+[zephyr::verbosity_level](https://rdrr.io/pkg/zephyr/man/verbosity_level.html)
 for details.
 
 - Default: `NA_character_`

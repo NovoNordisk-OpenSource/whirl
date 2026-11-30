@@ -28,7 +28,7 @@ write_biocompute(queue = run("_whirl.yml"), path = "bco.json", ...)
 - ...:
 
   Additional arguments parsed to
-  [`jsonlite::write_json()`](https://jeroen.r-universe.dev/jsonlite/reference/read_json.html).
+  [`jsonlite::write_json()`](https://rdrr.io/pkg/jsonlite/man/read_json.html).
   Note always uses `auto_unbox = TRUE`.
 
 ## Value
