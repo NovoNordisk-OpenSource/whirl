@@ -137,3 +137,16 @@ zephyr::create_option(
   while `error` stops only on errors (warnings will not trigger skipping).
   Default `never` continues executing all scripts."
 )
+
+zephyr::create_option(
+  name = "sas_runner",
+  default = NULL,
+  description = "Function used to execute `.sas` scripts, e.g. on SAS Viya.
+  It is called with the path of the script and must return a list with
+  elements `status` (`success`, `warning` or `error`) and `log`
+  (character), and optionally `messages` (character) to report in the log
+  summary and `session`, a list with the named elements `platform` and
+  `options` describing the SAS session, shown in the session info of the log.
+  Can also be a string such as `\"pkg::fun\"`, which is recommended
+  since the function is serialised to the child sessions."
+)

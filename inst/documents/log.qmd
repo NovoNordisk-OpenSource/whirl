@@ -29,6 +29,11 @@ file.path(params$tmpdir, "with_options.rds") |>
   readRDS() |>
   options()
 
+# SAS scripts are run by a runner called from R, so the R session info
+# describes the runner session and not the SAS session
+is_sas <- grepl("\\.sas$", params$title, ignore.case = TRUE)
+r_label <- if (is_sas) " (R runner)" else ""
+
 format_approved <- function(x) {
   if (all(is.na(x$approved))) {
     x$approved <- NULL
@@ -144,8 +149,14 @@ knitr::opts_chunk$set(
 )
 ```
 
+```{r}
+#| label: SAS
+#| child: !expr file.path(params$tmpdir, "sas.qmd")
+#| eval: !expr is_sas
+```
+
 :::{.callout-note collapse=false appearance="minimal"}
-## Platform
+## Platform`r r_label`
 
 ```{r}
 #| label: Platform
@@ -161,7 +172,7 @@ result$session$platform
 ```
 
 :::{.callout-note collapse=false appearance="minimal"}
-## R packages used directly
+## R packages used directly`r r_label`
 
 ```{r}
 #| label: R packages used directly
@@ -174,7 +185,7 @@ result$session$R |>
 :::
 
 :::{.callout-note collapse=true appearance="minimal"}
-## R packages used indirectly
+## R packages used indirectly`r r_label`
 
 ```{r}
 #| label: R packages used indirectly
@@ -186,7 +197,7 @@ result$session$R |>
 :::
 
 :::{.callout-note collapse=true appearance="minimal"}
-## Environment variables
+## Environment variables`r r_label`
 
 ```{r}
 #| label: Environment
@@ -196,7 +207,7 @@ result$session$environment
 :::
 
 :::{.callout-note collapse=true appearance="minimal"}
-## Options
+## Options`r r_label`
 
 ```{r}
 #| label: Options

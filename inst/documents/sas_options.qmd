@@ -1,0 +1,12 @@
+---
+---
+
+:::{.callout-note collapse=true appearance="minimal"}
+## SAS options
+
+```{r}
+#| label: SAS options table
+result$session$sas$options
+```
+
+:::

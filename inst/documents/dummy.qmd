@@ -58,6 +58,37 @@ knitr::spin(
 #| include: !expr base::grepl("\\.Rmd$", params$script)
 ```
 
+```{r}
+#| label: Run SAS
+#| eval: !expr base::grepl("\\.sas$", params$script, ignore.case = TRUE)
+#| echo: false
+# Run in a regular chunk so errors from the runner are part of the
+# cell output used to derive the status
+sas_result <- whirl:::sas_run(
+  script = params$script,
+  runner_file = file.path(params$tmpdir, "sas_runner.rds")
+)
+```
+
+```{r}
+#| label: Log SAS
+#| eval: !expr base::grepl("\\.sas$", params$script, ignore.case = TRUE) && exists("sas_result")
+#| echo: false
+#| results: asis
+whirl:::sas_save_session(
+  result = sas_result,
+  file = file.path(params$tmpdir, "sas_session.rds")
+)
+whirl:::sas_print(script = params$script, result = sas_result)
+```
+
+```{r}
+#| label: SAS status
+#| eval: !expr base::grepl("\\.sas$", params$script, ignore.case = TRUE) && exists("sas_result")
+#| echo: false
+whirl:::sas_signal_status(sas_result)
+```
+
 ```{python}
 #| label: Setup Python tracking
 #| eval: !expr base::grepl("\\.py$", params$script)

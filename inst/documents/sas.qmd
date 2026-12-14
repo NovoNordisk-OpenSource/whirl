@@ -1,0 +1,32 @@
+---
+---
+
+:::{.callout-note appearance="simple"}
+The script was run by the SAS runner set with the `whirl.sas_runner` option.
+The sections marked *(R runner)* describe the local R session that called the
+runner, not the SAS session that executed the script.
+:::
+
+:::{.callout-note collapse=false appearance="minimal"}
+## SAS session
+
+```{r}
+#| label: SAS session
+#| eval: !expr (!is.null(result$session$sas$platform))
+result$session$sas$platform
+```
+
+```{r}
+#| label: SAS session missing
+#| eval: !expr is.null(result$session$sas$platform)
+#| results: asis
+cat("*SAS session info was not provided by the runner.*")
+```
+
+:::
+
+```{r}
+#| label: SAS options
+#| child: !expr file.path(params$tmpdir, "sas_options.qmd")
+#| eval: !expr (!is.null(result$session$sas$options))
+```

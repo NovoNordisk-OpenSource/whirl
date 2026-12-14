@@ -12,6 +12,7 @@ read_info <- function(
   python_pkg_list = NULL,
   python_new_status = NULL,
   python_old_status = NULL,
+  sas_session = NULL,
   track_files = FALSE
 ) {
   info <- list(
@@ -46,6 +47,10 @@ read_info <- function(
 
     info$session <-
       info$session[c("platform", "R", "python", "environment", "options")]
+  }
+
+  if (!is.null(sas_session) && file.exists(sas_session)) {
+    info$session$sas <- read_sas_session(sas_session)
   }
 
   return(info)

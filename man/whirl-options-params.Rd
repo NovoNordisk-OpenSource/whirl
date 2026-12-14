@@ -5,13 +5,13 @@
 \title{Internal parameters for reuse in functions}
 \arguments{
 \item{verbosity_level}{Verbosity level for functions in whirl.
-See \link[zephyr:verbosity_level]{zephyr::verbosity_level} for details.. Default: \code{NA_character_}.}
+See \link[zephyr:verbosity_level]{zephyr::verbosity_level} for details. Default: \code{NA_character_}.}
 
 \item{out_formats}{Which log format(s) to produce. Possibilities are \code{html},
-\code{json}, and markdown formats: \code{gfm}, \code{commonmark}, and \code{markua}.. Default: \code{"html"}.}
+\code{json}, and markdown formats: \code{gfm}, \code{commonmark}, and \code{markua}. Default: \code{"html"}.}
 
 \item{track_files}{Should files read and written be tracked?
-Currently only supported on Linux.. Default: \code{FALSE}.}
+Currently only supported on Linux. Default: \code{FALSE}.}
 
 \item{check_renv}{Should the projects renv status be checked?. Default: \code{FALSE}.}
 
@@ -25,31 +25,40 @@ track_files = TRUE. Default: \code{NULL}.}
 \item{approved_python_packages}{List of approved Python packages and their version in the format: \{name\}@\{version\}. Default: \code{NULL}.}
 
 \item{n_workers}{Number of simultaneous workers used in the run function.
-A maximum of 128 workers is allowed.. Default: \code{1}.}
+A maximum of 128 workers is allowed. Default: \code{1}.}
 
 \item{log_dir}{The output directory of the log files. Default is the folder of
 the executed script. log_dir can be a path as a character or it can be a
 function that takes the script path as input and returns the log directory.
-For more information see the examples of \code{run()} or \code{vignette('whirl')}.. Default: \code{function (x)  dirname(x)}.}
+For more information see the examples of \code{run()} or \code{vignette('whirl')}. Default: \code{function (x)  dirname(x)}.}
 
 \item{execute_dir}{The working directory of the process executing each script.
 Default us to execute R files from the working directory when calling \code{run()}
 and all other functions from the directory of the script. To change provide
 a character path (used for all scripts) or a function that takes the script
-as input and returns the execution directory.. Default: \code{NULL}.}
+as input and returns the execution directory. Default: \code{NULL}.}
 
 \item{wait_timeout}{Timeout for waiting for the R process from callr::r_session to
-start, in milliseconds.. Default: \code{9000}.}
+start, in milliseconds. Default: \code{9000}.}
 
 \item{environment_secrets}{Secret environment variable patterns.
-Any variables matching will not be included in the logs.. Default: \code{c("BASH_FUNC", "_SSL_CERT", "_KEY", "_PAT", "_TOKEN")}.}
+Any variables matching will not be included in the logs. Default: \code{c("BASH_FUNC", "_SSL_CERT", "_KEY", "_PAT", "_TOKEN")}.}
 
-\item{with_options}{List of options to set in the child sessions executing the scripts.. Default: \code{list()}.}
+\item{with_options}{List of options to set in the child sessions executing the scripts. Default: \code{list()}.}
 
 \item{skip_after}{When to stop running more scripts.
 The levels are hierarchical: \code{warning} stops on both warnings and errors,
 while \code{error} stops only on errors (warnings will not trigger skipping).
-Default \code{never} continues executing all scripts.. Default: \code{"never"}.}
+Default \code{never} continues executing all scripts. Default: \code{"never"}.}
+
+\item{sas_runner}{Function used to execute \code{.sas} scripts, e.g. on SAS Viya.
+It is called with the path of the script and must return a list with
+elements \code{status} (\code{success}, \code{warning} or \code{error}) and \code{log}
+(character), and optionally \code{messages} (character) to report in the log
+summary and \code{session}, a list with the named elements \code{platform} and
+\code{options} describing the SAS session, shown in the session info of the log.
+Can also be a string such as \code{"pkg::fun"}, which is recommended
+since the function is serialised to the child sessions. Default: \code{NULL}.}
 }
 \description{
 Internal parameters for reuse in functions
