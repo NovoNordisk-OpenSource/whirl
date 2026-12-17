@@ -7,17 +7,66 @@
 #'
 #' @param script Path to the SAS script.
 #' @param runner_file Path to the rds file holding the runner.
-#' @return A list with elements `status`, `log`, `messages` and `session`.
+#' Warnings, messages and errors from the R code of the runner are captured
+#' and stored in `runner$conditions`, so they can be shown in the log apart
+#' from the SAS log. An error in the runner gives the status `error`.
+#'
+#' @return A list with elements `status`, `log`, `messages`, `session` and
+#'   `runner`.
 #' @noRd
 sas_run <- function(script, runner_file) {
-  runner <- sas_get_runner(runner_file)
-  sas_validate_result(runner(script))
+  runner_spec <- sas_read_runner(runner_file)
+  runner <- sas_get_runner(runner_spec)
+  info <- sas_describe_runner(runner_spec, runner = runner, script = script)
+
+  conditions <- list()
+  record <- function(type, cnd) {
+    msg <- trimws(conditionMessage(cnd), which = "right")
+    conditions[[length(conditions) + 1]] <<- list(type = type, message = msg)
+  }
+
+  output <- tryCatch(
+    withCallingHandlers(
+      runner(script),
+      warning = function(w) {
+        record("warning", w)
+        tryInvokeRestart("muffleWarning")
+      },
+      message = function(m) {
+        record("message", m)
+        tryInvokeRestart("muffleMessage")
+      }
+    ),
+    error = function(e) {
+      record("error", e)
+      NULL
+    }
+  )
+
+  result <- if (is.null(output) && sas_runner_failed(conditions)) {
+    # The runner failed, so SAS never returned a log
+    list(status = "error", log = character(0), messages = character(0))
+  } else {
+    sas_validate_result(output)
+  }
+
+  result$runner <- info
+  result$runner$conditions <- conditions
+  result
 }
 
 #' @noRd
-sas_get_runner <- function(runner_file) {
-  runner <- if (file.exists(runner_file)) readRDS(runner_file) else NULL
+sas_runner_failed <- function(conditions) {
+  any(vapply(conditions, \(x) x$type == "error", logical(1)))
+}
 
+#' @noRd
+sas_read_runner <- function(runner_file) {
+  if (file.exists(runner_file)) readRDS(runner_file) else NULL
+}
+
+#' @noRd
+sas_get_runner <- function(runner) {
   if (is.null(runner)) {
     stop(
       "No SAS runner configured. ",
@@ -40,6 +89,80 @@ sas_get_runner <- function(runner_file) {
   }
 
   runner
+}
+
+#' Describe the SAS runner for the log
+#'
+#' A runner given as `"pkg::fun"` or as a function from a package is shown by
+#' name and package version. Other functions are shown by their source, which
+#' does not include the values of variables the function has captured.
+#' @param spec The `sas_runner` option as set by the user.
+#' @param runner The resolved runner function.
+#' @param script Path to the SAS script.
+#' @noRd
+sas_describe_runner <- function(spec, runner = sas_get_runner(spec), script) {
+  name <- NULL
+  package <- sas_runner_package(spec)
+
+  if (is.character(spec)) {
+    name <- spec
+  } else if (!is.null(package)) {
+    ns <- asNamespace(package)
+    exported <- getNamespaceExports(package)
+    found <- Filter(
+      \(x) exists(x, envir = ns, inherits = FALSE) &&
+        identical(get(x, envir = ns), runner),
+      exported
+    )
+    name <- if (length(found)) {
+      paste0(package, "::", found[[1]])
+    } else {
+      paste0("<function from ", package, ">")
+    }
+  }
+
+  list(
+    name = if (is.null(name)) "<user-defined function>" else name,
+    package = package,
+    version = if (!is.null(package)) as.character(utils::packageVersion(package)),
+    call = sprintf(
+      "%s(\"%s\")",
+      if (is.null(name) || startsWith(name, "<")) "runner" else name,
+      basename(script)
+    ),
+    source = if (is.null(package) && !is.character(spec)) {
+      deparse(runner, control = "useSource")
+    }
+  )
+}
+
+#' Find the package the SAS runner comes from
+#'
+#' Works without loading the package, so it can be used outside the session
+#' running the script.
+#' @param spec The `sas_runner` option as set by the user.
+#' @return The package name or `NULL`.
+#' @noRd
+sas_runner_package <- function(spec) {
+  if (is.character(spec)) {
+    expr <- tryCatch(str2lang(spec), error = function(e) NULL)
+    if (is.call(expr) && as.character(expr[[1]]) %in% c("::", ":::")) {
+      return(as.character(expr[[2]]))
+    }
+    return(NULL)
+  }
+
+  if (is.function(spec)) {
+    env <- environment(spec)
+    if (is.null(env)) {
+      return("base") # primitives
+    }
+    if (isNamespace(env)) {
+      return(getNamespaceName(env)[[1]])
+    }
+  }
+
+  NULL
 }
 
 #' @noRd
@@ -120,24 +243,41 @@ sas_validate_session <- function(session) {
   session
 }
 
-#' Save the SAS session info returned by the runner
+#' Save the SAS session and runner info returned by [sas_run()]
 #'
 #' Saved to the temporary directory of the session and read with
 #' [read_sas_session()] when creating the log.
 #' @noRd
 sas_save_session <- function(result, file) {
-  saveRDS(object = result$session, file = file)
+  saveRDS(
+    object = list(session = result$session, runner = result$runner),
+    file = file
+  )
   invisible(result)
 }
 
-#' Read and format the SAS session info saved by [sas_save_session()]
+#' Read and format the SAS info saved by [sas_save_session()]
 #' @noRd
 read_sas_session <- function(file) {
-  session <- readRDS(file)
+  x <- readRDS(file)
+  runner <- x$runner
 
   list(
-    platform = sas_enframe(session$platform, name = "setting"),
-    options = sas_enframe(session$options, name = "option")
+    platform = sas_enframe(x$session$platform, name = "setting"),
+    options = sas_enframe(x$session$options, name = "option"),
+    runner = sas_enframe(
+      list(
+        runner = runner$name,
+        package = if (!is.null(runner$package)) {
+          paste(runner$package, runner$version)
+        },
+        call = runner$call
+      ) |>
+        Filter(f = Negate(is.null)),
+      name = "setting"
+    ),
+    runner_package = runner$package,
+    runner_source = runner$source
   )
 }
 
@@ -158,14 +298,35 @@ sas_enframe <- function(x, name) {
 sas_print <- function(script, result) {
   code <- readLines(script, warn = FALSE)
 
-  cat(
-    "#### SAS code\n\n",
-    "````sas", code, "````\n",
-    "#### SAS log\n\n",
-    "````", result$log, "````\n",
-    sep = "\n"
-  )
+  cat("#### SAS code\n\n", "````sas", code, "````\n", sep = "\n")
 
+  if (length(result$log)) {
+    cat("#### SAS log\n\n", "````", result$log, "````\n", sep = "\n")
+  }
+
+  if (length(result$runner$conditions)) {
+    # The conditions are shown by sas_replay_runner() in the next chunk
+    cat("#### SAS runner output\n\n")
+  }
+
+  invisible(result)
+}
+
+#' Replay the output of the SAS runner
+#'
+#' Messages, warnings and errors from the R code of the runner are signalled
+#' again in the order they occurred, so they are shown once in the log and
+#' warnings and errors are used by [get_status()] to derive the status.
+#' @noRd
+sas_replay_runner <- function(result) {
+  for (x in result$runner$conditions) {
+    switch(
+      x$type,
+      message = message(x$message),
+      warning = warning(paste("SAS runner:", x$message), call. = FALSE),
+      error = stop(paste("SAS runner:", x$message), call. = FALSE)
+    )
+  }
   invisible(result)
 }
 
@@ -173,9 +334,14 @@ sas_print <- function(script, result) {
 #'
 #' Errors and warnings in the rendered markdown are used by [get_status()] to
 #' derive the status of the script, so the SAS status is signalled as R
-#' conditions.
+#' conditions. When the runner failed the error is already signalled by
+#' [sas_replay_runner()].
 #' @noRd
 sas_signal_status <- function(result) {
+  if (sas_runner_failed(result$runner$conditions)) {
+    return(invisible(NULL))
+  }
+
   msg <- paste(result$messages, collapse = "\n")
   switch(
     result$status,

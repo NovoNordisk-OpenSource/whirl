@@ -83,6 +83,13 @@ whirl:::sas_print(script = params$script, result = sas_result)
 ```
 
 ```{r}
+#| label: SAS runner output
+#| eval: !expr base::grepl("\\.sas$", params$script, ignore.case = TRUE) && exists("sas_result")
+#| echo: false
+whirl:::sas_replay_runner(sas_result)
+```
+
+```{r}
 #| label: SAS status
 #| eval: !expr base::grepl("\\.sas$", params$script, ignore.case = TRUE) && exists("sas_result")
 #| echo: false

@@ -8,6 +8,39 @@ runner, not the SAS session that executed the script.
 :::
 
 :::{.callout-note collapse=false appearance="minimal"}
+## SAS runner
+
+```{r}
+#| label: SAS runner
+#| eval: !expr (!is.null(result$session$sas$runner))
+result$session$sas$runner
+```
+
+```{r}
+#| label: SAS runner missing
+#| eval: !expr is.null(result$session$sas$runner)
+#| results: asis
+cat("*The SAS runner was not run.*")
+```
+
+```{r}
+#| label: SAS runner source
+#| eval: !expr (!is.null(result$session$sas$runner_source))
+#| results: asis
+cat(
+  "<details><summary>Runner source</summary>\n\n",
+  "```r",
+  result$session$sas$runner_source,
+  "```\n",
+  "*Values of variables captured by the function are not shown.*\n",
+  "</details>\n",
+  sep = "\n"
+)
+```
+
+:::
+
+:::{.callout-note collapse=false appearance="minimal"}
 ## SAS session
 
 ```{r}
