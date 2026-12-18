@@ -73,26 +73,21 @@ sas_result <- whirl:::sas_run(
 ```{r}
 #| label: Log SAS
 #| eval: !expr base::grepl("\\.sas$", params$script, ignore.case = TRUE) && exists("sas_result")
-#| echo: false
-#| results: asis
+#| include: false
+# The SAS code, log and runner output are shown in the log from the saved
+# result, see sas_script.qmd
 whirl:::sas_save_session(
   result = sas_result,
   file = file.path(params$tmpdir, "sas_session.rds")
 )
-whirl:::sas_print(script = params$script, result = sas_result)
-```
-
-```{r}
-#| label: SAS runner output
-#| eval: !expr base::grepl("\\.sas$", params$script, ignore.case = TRUE) && exists("sas_result")
-#| echo: false
-whirl:::sas_replay_runner(sas_result)
 ```
 
 ```{r}
 #| label: SAS status
 #| eval: !expr base::grepl("\\.sas$", params$script, ignore.case = TRUE) && exists("sas_result")
 #| echo: false
+# Signalled so get_status() derives the status from the markdown
+whirl:::sas_replay_runner(sas_result)
 whirl:::sas_signal_status(sas_result)
 ```
 

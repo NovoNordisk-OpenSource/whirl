@@ -243,14 +243,18 @@ sas_validate_session <- function(session) {
   session
 }
 
-#' Save the SAS session and runner info returned by [sas_run()]
+#' Save the SAS log, session and runner info returned by [sas_run()]
 #'
 #' Saved to the temporary directory of the session and read with
 #' [read_sas_session()] when creating the log.
 #' @noRd
 sas_save_session <- function(result, file) {
   saveRDS(
-    object = list(session = result$session, runner = result$runner),
+    object = list(
+      log = result$log,
+      session = result$session,
+      runner = result$runner
+    ),
     file = file
   )
   invisible(result)
@@ -263,6 +267,8 @@ read_sas_session <- function(file) {
   runner <- x$runner
 
   list(
+    log = x$log,
+    runner_output = sas_format_conditions(runner$conditions),
     platform = sas_enframe(x$session$platform, name = "setting"),
     options = sas_enframe(x$session$options, name = "option"),
     runner = sas_enframe(
@@ -293,36 +299,47 @@ sas_enframe <- function(x, name) {
     tibble::enframe(name = name, value = "value")
 }
 
-#' Print SAS code and log as markdown
+#' Callout with a code block, as used for the SAS script in the log
 #' @noRd
-sas_print <- function(script, result) {
-  code <- readLines(script, warn = FALSE)
+sas_callout <- function(title, lines, lang = "") {
+  c(
+    ":::{.callout-note collapse=false appearance=\"minimal\"}",
+    paste("##", title),
+    "",
+    paste0("````", lang),
+    lines,
+    "````",
+    "",
+    ":::"
+  ) |>
+    paste(collapse = "\n") |>
+    knitr::asis_output()
+}
 
-  cat("#### SAS code\n\n", "````sas", code, "````\n", sep = "\n")
-
-  if (length(result$log)) {
-    cat("#### SAS log\n\n", "````", result$log, "````\n", sep = "\n")
-  }
-
-  if (length(result$runner$conditions)) {
-    # The conditions are shown by sas_replay_runner() in the next chunk
-    cat("#### SAS runner output\n\n")
-  }
-
-  invisible(result)
+#' Format the conditions from the R code of the runner as lines
+#' @noRd
+sas_format_conditions <- function(conditions) {
+  vapply(
+    conditions,
+    \(x) {
+      type <- paste0(toupper(substr(x$type, 1, 1)), substring(x$type, 2))
+      paste0(type, ": ", x$message)
+    },
+    character(1)
+  )
 }
 
 #' Replay the output of the SAS runner
 #'
-#' Messages, warnings and errors from the R code of the runner are signalled
-#' again in the order they occurred, so they are shown once in the log and
-#' warnings and errors are used by [get_status()] to derive the status.
+#' Warnings and errors from the R code of the runner are signalled again, so
+#' they are used by [get_status()] to derive the status. The output is shown
+#' in the log from the saved conditions, see `sas_script.qmd`.
 #' @noRd
 sas_replay_runner <- function(result) {
   for (x in result$runner$conditions) {
     switch(
       x$type,
-      message = message(x$message),
+      message = NULL,
       warning = warning(paste("SAS runner:", x$message), call. = FALSE),
       error = stop(paste("SAS runner:", x$message), call. = FALSE)
     )
@@ -335,7 +352,8 @@ sas_replay_runner <- function(result) {
 #' Errors and warnings in the rendered markdown are used by [get_status()] to
 #' derive the status of the script, so the SAS status is signalled as R
 #' conditions. When the runner failed the error is already signalled by
-#' [sas_replay_runner()].
+#' [sas_replay_runner()]. The markdown is only used for the status, the SAS
+#' code and log are shown in the log from `sas_script.qmd`.
 #' @noRd
 sas_signal_status <- function(result) {
   if (sas_runner_failed(result$runner$conditions)) {

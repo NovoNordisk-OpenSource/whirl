@@ -128,13 +128,26 @@ params$tmpdir |>
 ```
 
 # Script
-::: {.script-container}
 
 ```{r}
-#| child: !expr file.path(params$tmpdir, "dummy.md")
+#| label: Script type
+#| include: false
+# SAS scripts are shown from the saved SAS result when the runner was run,
+# otherwise the rendered script is shown, including any runner errors
+show_sas_script <- is_sas && !is.null(result$session$sas)
 ```
 
-:::
+```{r}
+#| label: Script
+#| child: !expr file.path(params$tmpdir, "script.qmd")
+#| eval: !expr (!show_sas_script)
+```
+
+```{r}
+#| label: SAS script
+#| child: !expr file.path(params$tmpdir, "sas_script.qmd")
+#| eval: !expr show_sas_script
+```
 
 # Session info
 

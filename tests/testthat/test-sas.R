@@ -287,8 +287,10 @@ test_that("Warnings and errors from the SAS runner are captured", {
     paste(collapse = "\n")
 
   html |>
-    expect_match("SAS runner output", fixed = TRUE) |>
-    expect_match("connecting to SAS", fixed = TRUE) |>
+    expect_match("Note</span>SAS code\n", fixed = TRUE) |>
+    expect_match("Note</span>SAS log\n", fixed = TRUE) |>
+    expect_match("Note</span>SAS runner output\n", fixed = TRUE) |>
+    expect_match("Message: connecting to SAS", fixed = TRUE) |>
     expect_match("SAS runner", fixed = TRUE) |>
     expect_match("&lt;user-defined function&gt;", fixed = TRUE) |>
     expect_match("Runner source", fixed = TRUE)
@@ -303,9 +305,10 @@ test_that("Warnings and errors from the SAS runner are captured", {
     paste(collapse = "\n")
 
   html |>
-    expect_match("SAS runner: could not connect to SAS", fixed = TRUE)
+    expect_match("Note</span>SAS runner output\n", fixed = TRUE) |>
+    expect_match("Error: could not connect to SAS", fixed = TRUE)
 
-  grepl("SAS log", html, fixed = TRUE) |>
+  grepl("Note</span>SAS log\n", html, fixed = TRUE) |>
     expect_false()
 })
 
@@ -321,7 +324,7 @@ test_that("SAS runner output is not shown when the runner is quiet", {
     readLines(warn = FALSE) |>
     paste(collapse = "\n")
 
-  grepl("SAS runner output", html, fixed = TRUE) |>
+  grepl("Note</span>SAS runner output\n", html, fixed = TRUE) |>
     expect_false()
 })
 
