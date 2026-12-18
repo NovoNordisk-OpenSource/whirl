@@ -1,0 +1,28 @@
+---
+---
+
+```{r}
+#| label: SAS code
+#| echo: false
+result$script$content |>
+  strsplit("\n") |>
+  unlist() |>
+  whirl:::sas_callout(title = "SAS code", lang = "sas")
+```
+
+```{r}
+#| label: SAS log
+#| echo: false
+#| eval: !expr length(result$session$sas$log) > 0
+whirl:::sas_callout(title = "SAS log", lines = result$session$sas$log)
+```
+
+```{r}
+#| label: SAS runner output
+#| echo: false
+#| eval: !expr length(result$session$sas$runner_output) > 0
+whirl:::sas_callout(
+  title = "SAS runner output",
+  lines = result$session$sas$runner_output
+)
+```

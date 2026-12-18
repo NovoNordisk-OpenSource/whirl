@@ -170,4 +170,21 @@ Default \code{never} continues executing all scripts.
 \item Environment: \code{R_WHIRL_SKIP_AFTER}
 }
 }
+
+\subsection{sas_runner}{
+
+Function used to execute \code{.sas} scripts, e.g. on SAS Viya.
+It is called with the path of the script and must return a list with
+elements \code{status} (\code{success}, \code{warning} or \code{error}) and \code{log}
+(character), and optionally \code{messages} (character) to report in the log
+summary and \code{session}, a list with the named elements \code{platform} and
+\code{options} describing the SAS session, shown in the session info of the log.
+Can also be a string such as \code{"pkg::fun"}, which is recommended
+since the function is serialised to the child sessions.
+\itemize{
+\item Default: \code{NULL}
+\item Option: \code{whirl.sas_runner}
+\item Environment: \code{R_WHIRL_SAS_RUNNER}
+}
+}
 }

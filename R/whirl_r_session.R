@@ -169,6 +169,11 @@ wrs_initialize <- function(
     }
   )
 
+  saveRDS(
+    object = zephyr::get_option("sas_runner", "whirl"),
+    file = file.path(self$tmpdir, "sas_runner.rds")
+  )
+
   environment_file <- file.path(self$tmpdir, "_environment")
   # Add whirl log file to environment file
   cat(
@@ -253,6 +258,9 @@ wrs_log_script <- function(script, self, private, super) {
   zephyr::msg_debug("Running script {.file {script}}")
   private$current_script <- script
 
+  # Remove SAS session info left by a previous script run in this session
+  unlink(file.path(self$tmpdir, "sas_session.rds"))
+
   saveRDS(
     # Log starting time
     object = Sys.time(),
@@ -267,10 +275,12 @@ wrs_log_script <- function(script, self, private, super) {
           path = system.file("documents", "dummy.qmd", package = "whirl"),
           quiet = TRUE
         ),
-        renv::dependencies(
-          path = script,
-          quiet = TRUE
-        )
+        if (!is_sas_script(script)) {
+          renv::dependencies(
+            path = script,
+            quiet = TRUE
+          )
+        }
       )
     ),
     file = file.path(self$tmpdir, "pkgs_used.rds")
@@ -356,6 +366,7 @@ wrs_create_log <- function(self, private, super) {
     python_pkg_list = file.path(self$tmpdir, "py_pkg_list.rds"),
     python_old_status = file.path(self$tmpdir, "py_old_status.json"),
     python_new_status = file.path(self$tmpdir, "py_new_status.json"),
+    sas_session = file.path(self$tmpdir, "sas_session.rds"),
     track_files = isTRUE(as.logical(private$track_files))
   )
 

@@ -1,0 +1,10 @@
+---
+---
+
+::: {.script-container}
+
+```{r}
+#| child: !expr file.path(params$tmpdir, "dummy.md")
+```
+
+:::
